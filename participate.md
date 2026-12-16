@@ -242,10 +242,10 @@ Para que el proyecto **StickyDropsMap** sea un éxito, necesitamos encontrar pla
 
 ## 🎒 Materiales necesarios:
 - **Tu Smartphone** (será nuestro inclinómetro de precisión).
-- **App de medición:** Recomendamos **Phyphox** (usa la herramienta "Inclinación").
+- **App de medición:** Recomendamos <a href="https://play.google.com/store/apps/details?id=de.rwth_aachen.phyphox&hl=es" target="_blank" rel="noopener noreferrer">Phyphox</a> (usa la herramienta "Inclinación").
 - **Almohadilla de Nano-Gel** (Cinta antideslizante lavable, de las que se usan en el coche).
 - **Muestra vegetal:** Un trozo de hoja o pétalo **frescos**.
-- **Agua y cuentagotas StickyDropsMap**.
+- **Agua y cuentagotas**.
 - **1 bolsa tipo zip para alimentación (1L)**.
 
 ---
@@ -253,7 +253,7 @@ Para que el proyecto **StickyDropsMap** sea un éxito, necesitamos encontrar pla
 ## 🛠️ Instrucciones Paso a Paso:
 
 **Paso 0: Recolección y manipulación de muestras vegetales frescas**
-Confirmar que no se trata de una especie protegida y extraer 2-3 muestras. Almacenarlas con cuidado en una bolsa hermética (zip) con un pañuelo kleenex humedecido o en un recipiente rígido si la hoja/flor es delicada o grande. Mantenerla siempre a la sombra. Ya en casa, guardar la bolsa cerrada en el cajón de las verduras del frigorífico. Antes de las 24h de la recolección, deben hacerse todas las medidas.
+Confirmar que no se trata de una especie protegida. Extraer 2-3 muestras. Almacenarlas con cuidado en una bolsa hermética (zip) con un pañuelo kleenex humedecido o en un recipiente rígido si la hoja/flor es delicada o grande. Mantenerla siempre a la sombra. Ya en casa, guardar la bolsa cerrada en el cajón de las verduras del frigorífico. Antes de las 24h de la recolección, deben hacerse todas las medidas.
 
 **Paso 1: Preparación de la base**
 Abre la app de Inclinómetro en tu móvil, lista para medir. Bloquea la pantalla. Pega la almohadilla de nano-gel sobre la pantalla bloqueada, pero en la parte inferior. Coloca tu muestra de hoja plana sobre el gel y presiona suavemente. ¡El gel la mantendrá fija sin dañarla! ¡No toques la superficie de la hoja!
