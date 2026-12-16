@@ -520,7 +520,7 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
     surface: "petal",
     volume: "spray",
     angle: 0,
-    dropPos: 0,       // desplazamiento a lo largo de la hoja (-120 a +150 px)
+    dropPos: 20,      // Posición inicial en la parte alta/media de la hoja
     velocity: 0,
     bouncePhase: 0,
     sliding: false
@@ -569,7 +569,7 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
   }
 
   function resetDrop() {
-    state.dropPos = -20;
+    state.dropPos = 25;
     state.velocity = 0;
     state.bouncePhase = 0;
     state.sliding = false;
@@ -597,7 +597,7 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
 
   angleSlider.addEventListener("input", () => {
     state.angle = parseInt(angleSlider.value, 10);
-    if (state.angle === 0 && state.dropPos > 110) {
+    if (state.angle === 0 && state.dropPos < -110) {
       resetDrop();
     }
     updateUI();
@@ -610,12 +610,11 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
     updateUI();
   });
 
-  function drawDroplet(s, radAngle, crit) {
+  function drawDroplet(s, radAngle) {
     const isPipette = state.volume === "pipette";
     const scale = isPipette ? 1.48 : 0.92;
     const x = state.dropPos;
 
-    // Gradiente de agua realista
     const grad = ctx.createRadialGradient(x - 5 * scale, -18 * scale, 2, x, -10 * scale, 26 * scale);
     grad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
     grad.addColorStop(0.35, "rgba(56, 189, 248, 0.78)");
@@ -624,10 +623,9 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
     ctx.save();
 
     if (s.behavior === "film") {
-      // Lámina extendida (film)
       const spread = isPipette ? 95 : 58;
       const thick = isPipette ? 4.5 : 2.8;
-      const flowShift = Math.sin(radAngle) * 18;
+      const flowShift = -Math.sin(radAngle) * 18; // Desplazamiento cuesta abajo (-x)
       ctx.fillStyle = "rgba(14, 165, 233, 0.55)";
       ctx.beginPath();
       ctx.moveTo(-spread + flowShift, 0);
@@ -638,9 +636,9 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
       return;
     }
 
-    // Deformación por gravedad antes de deslizar (histéresis)
+    // Deformación por gravedad cuesta abajo (hacia -x)
     const tiltFactor = Math.min(state.angle / 90, 1);
-    const lean = tiltFactor * (s.behavior === "flat" ? 11 : 6) * scale;
+    const lean = -tiltFactor * (s.behavior === "flat" ? 11 : 6) * scale;
     const bounceY = (s.behavior === "roll" && state.sliding)
       ? -Math.abs(Math.sin(state.bouncePhase)) * 5
       : 0;
@@ -652,22 +650,19 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
 
     ctx.beginPath();
     if (s.behavior === "flat") {
-      // Gota achatada con gran huella de contacto
       const rx = 24 * scale;
       const ry = 11 * scale;
       ctx.moveTo(-rx, 0);
-      ctx.bezierCurveTo(-rx + lean * 0.4, -ry * 1.4, rx * 0.6 + lean, -ry * 1.6, rx, 0);
+      ctx.bezierCurveTo(-rx * 0.6 + lean, -ry * 1.6, rx + lean * 0.4, -ry * 1.4, rx, 0);
       ctx.closePath();
     } else if (s.behavior === "pearl") {
-      // Gota perlada (efecto pétalo): muy esférica pero anclada
       const r = 16 * scale;
       const baseHalf = 10 * scale;
       ctx.moveTo(-baseHalf, 0);
-      ctx.bezierCurveTo(-r * 1.25 + lean * 0.3, -r * 0.9, -r * 0.8 + lean, -r * 2.05, lean * 0.8, -r * 2.05);
-      ctx.bezierCurveTo(r * 0.9 + lean, -r * 2.05, r * 1.25 + lean * 0.6, -r * 0.9, baseHalf, 0);
+      ctx.bezierCurveTo(-r * 1.25 + lean * 0.6, -r * 0.9, -r * 0.9 + lean, -r * 2.05, lean * 0.8, -r * 2.05);
+      ctx.bezierCurveTo(r * 0.8 + lean, -r * 2.05, r * 1.25 + lean * 0.3, -r * 0.9, baseHalf, 0);
       ctx.closePath();
     } else {
-      // Efecto Loto: casi una esfera perfecta tangente a la superficie
       const r = 15 * scale;
       ctx.arc(lean * 0.4, -r + 1.2, r, 0, Math.PI * 2);
     }
@@ -692,17 +687,17 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
     const crit = getCritAngle();
     const rad = (state.angle * Math.PI) / 180;
 
-    // Física simplificada del deslizamiento
+    // Física del deslizamiento hacia abajo (-x, hacia el extremo apoyado)
     if (s.behavior !== "film" && state.angle >= crit) {
       state.sliding = true;
       const excess = Math.max(0.15, Math.sin(rad) - Math.sin((crit * Math.PI) / 180) + 0.15);
       state.velocity += excess * 0.18 * s.slideSpeed;
       state.velocity *= 0.94;
-      state.dropPos += state.velocity;
+      state.dropPos -= state.velocity; // Resta para bajar por la pendiente
       state.bouncePhase += 0.35;
-      if (state.dropPos > 145) {
-        // Reaparece arriba si sigue inclinada para ver el ciclo continuo
-        state.dropPos = -110;
+      if (state.dropPos < -135) {
+        // Reaparece en la parte alta (+x) para repetir el ciclo
+        state.dropPos = 105;
         state.velocity = 0.5;
       }
     } else {
@@ -710,7 +705,6 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
       state.velocity = 0;
     }
 
-    // Dibujar arco de referencia del ángulo en el fondo
     const pivotX = w * 0.24;
     const pivotY = h * 0.76;
 
@@ -751,24 +745,20 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
     ctx.translate(pivotX, pivotY);
     ctx.rotate(-rad);
 
-    // 1. Cuerpo del smartphone
     const phoneLen = Math.min(w * 0.64, 340);
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
     ctx.roundRect(-20, 14, phoneLen, 16, 6);
     ctx.fill();
 
-    // 2. Almohadilla de Nano-Gel
     ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
     ctx.fillRect(30, 8, phoneLen - 80, 6);
 
-    // 3. Muestra vegetal (hoja/pétalo)
     const leafStart = 35;
     const leafLen = phoneLen - 90;
     ctx.fillStyle = s.leafColor;
     ctx.fillRect(leafStart, 0, leafLen, 8);
 
-    // Microestructura superficial ilustrativa (papilas / pilares / lisa)
     ctx.fillStyle = s.leafDark;
     if (s.microType === "papillae") {
       for (let mx = leafStart + 6; mx < leafStart + leafLen - 4; mx += 9) {
@@ -782,9 +772,8 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
       }
     }
 
-    // 4. Posicionar origen de la gota en el centro de la hoja
     ctx.translate(leafStart + leafLen * 0.48, 0);
-    drawDroplet(s, rad, crit);
+    drawDroplet(s, rad);
 
     ctx.restore();
 
@@ -816,7 +805,7 @@ Usando otra zona de la misma hoja o pétalo, repetir los pasos 2-4 al menos dos 
 })();
 </script>
 <div style="display: flex; justify-content: center; margin-bottom: 20px;">
-  <img src="/assets/img/ensenanza/erab479f0001.jpeg" alt="Ilustración de tricomas y adaptaciones" style="border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 600px;">
+  <img src="/assets/img/ensenanza/erab479f0001.jpeg" alt="Tipos de mojado de hojas" style="border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 600px;">
 </div>
 
 ## 📢 Sube tu descubrimiento
