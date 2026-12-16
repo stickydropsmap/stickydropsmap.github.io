@@ -20,7 +20,7 @@ Si no quieres abrirte una cuenta en iNaturalist, puedes enviar tu fotografía y 
   .sd-card { max-width: 540px; margin: 1.5rem auto; background: #ffffff; padding: 1.75rem; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
   .sd-field { margin-bottom: 1.2rem; }
   .sd-field label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
-  .sd-field input[type="text"], .sd-field input[type="password"], .sd-field input[type="file"] { width: 100%; padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+  .sd-field input[type="text"], .sd-field input[type="password"], .sd-field input[type="file"], .sd-field input[type="number"] { width: 100%; padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
   .sd-btn { width: 100%; padding: 0.8rem; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
   .sd-btn-gps { background: #e2e8f0; color: #1e293b; margin-bottom: 0.4rem; }
   .sd-btn-submit { background: #1b6b4a; color: #ffffff; margin-top: 0.5rem; }
@@ -41,8 +41,8 @@ Si no quieres abrirte una cuenta en iNaturalist, puedes enviar tu fotografía y 
     </div>
 
     <div class="sd-field">
-      <label for="photo">2. Fotografía de la hoja con gotas</label>
-      <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+      <label for="photo">2. Fotografía de la hoja con gotas (Cámara o Galería)</label>
+      <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" required>
       <img id="preview" alt="Vista previa de la muestra">
     </div>
 
@@ -50,8 +50,14 @@ Si no quieres abrirte una cuenta en iNaturalist, puedes enviar tu fotografía y 
       <label>3. Ubicación GPS</label>
       <button type="button" class="sd-btn sd-btn-gps" id="btnGps">📍 Obtener mi ubicación actual</button>
       <div id="gps-status">Ubicación aún no capturada.</div>
-      <input type="hidden" id="lat" required>
-      <input type="hidden" id="lon" required>
+
+      <details style="margin-top: 0.6rem; font-size: 0.9rem;">
+        <summary style="cursor: pointer; color: #1b6b4a; font-weight: 600;">O introducir coordenadas manualmente (PC / foto previa)</summary>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+          <input type="number" step="any" id="lat" placeholder="Latitud (ej. 37.1773)" required>
+          <input type="number" step="any" id="lon" placeholder="Longitud (ej. -3.5986)" required>
+        </div>
+      </details>
     </div>
 
     <div class="sd-field">
@@ -91,31 +97,49 @@ Si no quieres abrirte una cuenta en iNaturalist, puedes enviar tu fotografía y 
     }
   });
 
+  function fijarCoordenadas(pos) {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lon = pos.coords.longitude.toFixed(6);
+    latInput.value = lat;
+    lonInput.value = lon;
+    gpsStatus.textContent = `✅ Coordenadas fijadas: ${lat}, ${lon} (±${Math.round(pos.coords.accuracy)} m)`;
+  }
+
+  function manejarErrorGps(err) {
+    if (err.code === 1) {
+      gpsStatus.textContent = "⛔ Permiso denegado: activa Localización en tu navegador o escríbelas abajo.";
+    } else {
+      gpsStatus.textContent = "⚠️ No se detectó GPS automático. Puedes escribir las coordenadas manualmente abajo.";
+    }
+  }
+
   btnGps.addEventListener("click", () => {
     if (!navigator.geolocation) {
-      gpsStatus.textContent = "Tu navegador no soporta geolocalización.";
+      gpsStatus.textContent = "Tu navegador no soporta geolocalización. Usa la entrada manual abajo.";
       return;
     }
-    gpsStatus.textContent = "Obteniendo coordenadas de alta precisión...";
+    gpsStatus.textContent = "Obteniendo coordenadas...";
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lon = pos.coords.longitude.toFixed(6);
-        latInput.value = lat;
-        lonInput.value = lon;
-        gpsStatus.textContent = `✅ Coordenadas fijadas: ${lat}, ${lon} (±${Math.round(pos.coords.accuracy)} m)`;
+      fijarCoordenadas,
+      (err) => {
+        if (err.code === 1) {
+          manejarErrorGps(err);
+        } else {
+          navigator.geolocation.getCurrentPosition(
+            fijarCoordenadas,
+            manejarErrorGps,
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          );
+        }
       },
-      () => {
-        gpsStatus.textContent = "⚠️ No se pudo obtener el GPS. Activa los permisos de ubicación en tu navegador.";
-      },
-      { enableHighAccuracy: true, timeout: 15000 }
+      { enableHighAccuracy: true, timeout: 8000 }
     );
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!latInput.value || !lonInput.value) {
-      mostrarMensaje("Por favor, pulsa primero el botón para capturar tu ubicación GPS.", false);
+      mostrarMensaje("Por favor, captura tu ubicación GPS o introduce latitud y longitud manualmente.", false);
       return;
     }
 
@@ -137,8 +161,6 @@ Si no quieres abrirte una cuenta en iNaturalist, puedes enviar tu fotografía y 
         mostrarMensaje(`✅ ¡Observación registrada en la UGR! Archivo: ${data.file}`, true);
         form.reset();
         preview.style.display = "none";
-        latInput.value = "";
-        lonInput.value = "";
         gpsStatus.textContent = "Ubicación aún no capturada.";
       } else {
         mostrarMensaje(`⛔ Error: ${data.detail || "No se pudo completar el envío."}`, false);
